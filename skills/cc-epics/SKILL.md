@@ -84,7 +84,7 @@ docs/epics/YYYY-MM-<epic-slug>/
 ### A3. 可选：同步远端 Epic / Story 骨架 Issue
 
 Gate 2 确认后，**主动询问用户**是否将 Epic 与 Story 骨架同步到远端 Issue Tracker（未经确认绝不写远端）：
-- 用户选择**同步** → 读取 [`references/issue-sync.md`](references/issue-sync.md)，创建 **1 个 Epic Issue + N 个 Story 子 Issue**，两阶段连好 sub-issue 与 `blocked-by` 依赖边，并将真实 Issue 编号/链接回写到 `story-map.md` 与各 `intent.md`。
+- 用户选择**同步** → 读取 [`references/issue-sync.md`](references/issue-sync.md)，创建（或复用）**1 个 Epic Issue + N 个关联 Story Issue**（Story 保持普通 Issue，不建为 sub-task / Task，把 sub-task 层级留给下游单 Story 走 `/to-tickets` 拆开发任务），两阶段连好关联与 `blocked-by` 依赖边，并将真实 Issue 编号/链接回写到 `story-map.md` 与各 `intent.md`。
 - 用户选择**暂不同步**（或仓库无远端 tracker）→ 保持纯本地模式，告知后续随时可通过模式 C 补建。
 
 收尾时给出下一步指引：推荐从 Story `01`（最小可交付主干功能）开始，提示运行 `/cc-epics docs/epics/YYYY-MM-<epic-slug>/stories/01-<story-slug>/intent.md` 进入模式 B 细化。

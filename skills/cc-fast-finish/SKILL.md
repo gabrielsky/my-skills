@@ -6,12 +6,12 @@ disable-model-invocation: true
 
 # 快速收尾
 
-将当前 worktree 的改动快速提取到主干目录的暂存区，不自动提交、不跑测试、不执行 `git push`。
+将当前 worktree 的改动快速提取到主干目录、不跑测试、不执行 `git push`。
 
 ## 1. worktree 临时提交
 
 - 确认当前处于非主仓库的 worktree，且没有进行中的 merge / rebase / cherry-pick 冲突；否则停止。
-- 遵循代码提交规范。
+- 提交代码，遵循代码提交规范。
 - 记录当前 `HEAD` SHA，并找出主仓库（`git worktree list` 首项）路径及其当前分支，计算提交区间 `<merge-base>..<HEAD>`；区间为空则停止。
 
 ## 2. 主干目录 `cherry-pick -n`
