@@ -1,6 +1,8 @@
 ---
 name: cc-epics
-description: 以产品与用户视角将大需求拆解为 docs/epics/ 下的垂直 Story（prd.md、story-map.md、各 Story intent.md），并按 Story 滚动细化为用户可理解的行为规格 spec.md，衔接 /to-tickets 与 /implement-spec。
+description: >-
+  以产品与用户视角将大需求拆解为 docs/epics/ 下的垂直 Story（prd.md、story-map.md、各 Story intent.md），并按 Story
+  滚动细化为用户可理解的行为规格 spec.md，衔接 /to-tickets 与 /implement-spec。
 disable-model-invocation: true
 ---
 
