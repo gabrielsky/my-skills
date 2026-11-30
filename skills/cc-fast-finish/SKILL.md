@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # 快速收尾
 
-将当前 worktree 的改动快速提取到主干目录、不执行 `git push`。
+将当前 worktree 的改动快速提取到主干目录并提交、不执行 `git push`。
 
 ## 1. worktree 临时提交
 
@@ -17,13 +17,13 @@ disable-model-invocation: true
 ## 2. 主干目录 `cherry-pick -n`
 
 - 确认主仓库工作区干净；若有未提交改动则停止，避免与本次改动混杂。
-- 在主仓库目录执行 `git cherry-pick -n <merge-base>..<HEAD>`（单提交等价于 `git cherry-pick -n <HEAD>`），将改动落入主仓库暂存区而不产生提交。
+- 在主仓库目录执行 `git cherry-pick -n <merge-base>..<HEAD>`（单提交等价于 `git cherry-pick -n <HEAD>`），将改动落入主仓库并提交。
 - 发生冲突时保留现场并报告冲突文件，停止后续步骤。
 
 ## 3. 弹窗确认清理本 worktree
 
 - 仅在第 2 步无冲突完成后，使用提问弹窗询问用户是否清理当前 worktree。
-- 用户确认清理：优先使用宿主提供的 worktree 清理工具，否则在目录外执行 `git worktree remove <当前 worktree 绝对路径>`（禁用 `--force` / `rm -rf`）；保留本地任务分支，防止主仓库工作区误清后丢失改动。
+- 用户确认清理：优先使用宿主提供的 worktree 清理工具，否则在目录外执行 `git worktree remove <当前 worktree 绝对路径>`（禁用 `--force` / `rm -rf`）；删除本地任务分支。
 - 用户选择保留或清理失败时，如实汇报保留路径。
 
 ## 报告
