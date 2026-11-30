@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # 快速收尾
 
-将当前 worktree 的改动快速提取到主干目录、不跑测试、不执行 `git push`。
+将当前 worktree 的改动快速提取到主干目录、不执行 `git push`。
 
 ## 1. worktree 临时提交
 
