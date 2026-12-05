@@ -41,6 +41,17 @@
         "skills/diagram-design": true
       },
       "addedAt": "2026-11-22T09:17:31.363Z"
+    },
+    {
+      "id": "pingdotgg-t3code",
+      "name": "pingdotgg/t3code",
+      "repoUrl": "https://github.com/pingdotgg/t3code.git",
+      "branch": "main",
+      "subdir": "",
+      "enabled": true,
+      "disabledSkills": [],
+      "disableModelInvocationOverrides": {},
+      "addedAt": "2026-12-04T11:48:40.790Z"
     }
   ],
   "mcpServers": [],
