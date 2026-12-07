@@ -11,15 +11,15 @@ argument-hint: "[名称关键字]"
 
 ## 1. 取列表
 
-```bash
-bash ~/.claude/skills/cc-worktree/list.sh
-```
+运行与本 `SKILL.md` 同目录的 `list.sh`（如 `bash ~/.codex/skills/cc-worktree/list.sh` 或 `bash ~/.claude/skills/cc-worktree/list.sh`）。
 
-每行 TSV：`path  branch  dirty(未提交文件数)  active(最近活跃)  current(1=会话所在)  commits(领先主干的提交，| 分隔)  files(未提交文件，逗号分隔)`，已按「有未提交改动优先、再按最近活跃」排好序，不含主 worktree。命令失败（不在 git 仓库里）就告诉用户原因，然后停止；输出为空就告诉用户除主干外没有 worktree，然后停止。
+每行 TSV：`path  branch  dirty(未提交文件数)  unpushed(未推送提交数，无 remote 为 -)  unmerged(未合并到主干的提交数)  active(最近活跃)  current(1=会话所在)  commits(领先主干的提交，| 分隔)  files(未提交文件，逗号分隔)`，已按「有未提交改动 > 有未推送/未合并提交 > 其余，同级按最近活跃」排好序，不含主 worktree。命令失败（不在 git 仓库里）就告诉用户原因，然后停止；输出为空就告诉用户除主干外没有 worktree，然后停止。
 
 给每行写一句**简介**（15 字左右）：从 commits 和 files 归纳这个 worktree 在做什么，例如「补前端页面单测」「Sprint 页 milestone 接口 + 测试」。两列都空时写「无改动」。
 
 每行的**名称**：目录名；current=1 的在后面加 `（当前）`。
+
+每行的**状态**：按顺序收集数值 > 0 的项（为 `0` 或 `-` 跳过）——`<dirty> 未提交`、`<unpushed> 未推送`、`<unmerged> 未合并`，用 ` · ` 连接；三项都无时写 `已同步`。
 
 ## 2. 选定目标
 
@@ -27,12 +27,12 @@ bash ~/.claude/skills/cc-worktree/list.sh
 
 其余情况按行数分两种：
 
-- **≤ 3 行**：用 AskUserQuestion 弹窗，header 为 `Worktree`，单选，每行一个选项。label 是名称，description 是 `简介 · <dirty> 个未提交 · <active>活跃`。
+- **≤ 3 行**：用 AskUserQuestion 弹窗，header 为 `Worktree`，单选，每行一个选项。label 是名称，description 是 `简介 · <状态> · <active>活跃`。
 - **> 3 行**：直接输出编号列表，然后结束本轮，等用户回复序号或关键字：
 
   ```
-  1. manual-reply（当前） [feature/手动回复] — 后台手动回复页面 · 4 个未提交 · 2小时前
-  2. modest-kalam-07f818 — 补前端页面单测 · 5 个未提交 · 11天前
+  1. manual-reply（当前） [feature/手动回复] — 后台手动回复页面 · 4 未提交 · 2 未推送 · 3 未合并 · 2小时前
+  2. modest-kalam-07f818 — 补前端页面单测 · 3 未合并 · 11天前
   ```
 
   分支名和目录名对不上时（比如不是 `claude/<目录名>`），在名称后加 `[<branch>]`。
@@ -59,4 +59,4 @@ bash ~/.claude/skills/cc-worktree/list.sh
 
 ## 5. 确认
 
-在新目录跑 `git status -sb`，用一行回报：`已切到 <名称>（<branch>，<dirty> 个未提交文件）`。之后的指令都在这个 worktree 里执行。
+在新目录跑 `git status -sb`，用一行回报：`已切到 <名称>（<branch>，<状态>）`。之后的指令都在这个 worktree 里执行。
