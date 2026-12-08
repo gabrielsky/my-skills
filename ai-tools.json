@@ -43,44 +43,6 @@
       "addedAt": "2026-11-22T09:17:31.363Z"
     },
     {
-      "id": "pingdotgg-t3code",
-      "name": "pingdotgg/t3code",
-      "repoUrl": "https://github.com/pingdotgg/t3code.git",
-      "branch": "main",
-      "subdir": "",
-      "enabled": true,
-      "disabledSkills": [],
-      "disableModelInvocationOverrides": {
-        ".repos/effect/.agents/skills/ai-docs": true,
-        ".repos/alchemy-effect/packages/domain/skills/alchemy-domain": true,
-        ".repos/alchemy-effect/.agents/skills/alchemy-provider": true,
-        ".repos/alchemy-effect/.agents/skills/audit": true,
-        ".repos/effect/.agents/skills/bundle-analysis": true,
-        ".repos/effect/.agents/skills/changesets": true,
-        ".repos/effect/.agents/skills/ci-maintenance": true,
-        ".agents/skills/contribution-triage": true,
-        ".repos/effect/.agents/skills/dependency-maintenance": true,
-        ".repos/effect/.agents/skills/effect-development": true,
-        ".repos/alchemy-effect/.agents/skills/harden": true,
-        ".repos/effect/.agents/skills/jsdocs": true,
-        ".agents/skills/launch-video": true,
-        ".repos/effect/.agents/skills/migration-guidance": true,
-        ".repos/effect/.agents/skills/package-development": true,
-        ".repos/effect/.agents/skills/performance-analysis": true,
-        ".repos/alchemy-effect/.agents/skills/pr-queue": true,
-        ".repos/alchemy-effect/.agents/skills/prepare-release": true,
-        ".repos/effect/.agents/skills/pull-requests": true,
-        ".repos/alchemy-effect/.agents/skills/release-blog": true,
-        ".repos/alchemy-effect/.agents/skills/release-overnight": true,
-        "skills/t3-workflows": true,
-        ".repos/effect/.agents/skills/test-development": true,
-        ".agents/skills/test-t3-app": true,
-        ".agents/skills/test-t3-mobile": true,
-        ".repos/effect/.agents/skills/vendored-assets": true
-      },
-      "addedAt": "2026-12-04T11:48:40.790Z"
-    },
-    {
       "id": "leonxlnx-taste-skill",
       "name": "Leonxlnx/taste-skill",
       "repoUrl": "https://github.com/Leonxlnx/taste-skill.git",
@@ -91,10 +53,46 @@
       "disableModelInvocationOverrides": {
         "skills/taste-skill": true
       },
-      "addedAt": "2026-12-05T15:16:19.869Z"
+      "addedAt": "2026-12-07T15:48:42.297Z"
     }
   ],
-  "mcpServers": [],
+  "mcpServers": [
+    {
+      "id": "chrome-devtools",
+      "name": "chrome-devtools",
+      "description": "从 Antigravity 全局配置 迁移",
+      "transport": "stdio",
+      "enabled": true,
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@latest",
+        "--autoConnect"
+      ],
+      "url": "",
+      "env": {},
+      "headers": {},
+      "tags": [],
+      "updatedAt": "2026-12-08T15:46:15.878Z"
+    },
+    {
+      "id": "rea",
+      "name": "rea",
+      "description": "从 Claude Code 迁移",
+      "transport": "stdio",
+      "enabled": true,
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Program Files\\nodejs\\node_modules\\rea-agents\\scripts\\rea.mjs",
+        "mcp"
+      ],
+      "url": "",
+      "env": {},
+      "headers": {},
+      "tags": [],
+      "updatedAt": "2026-12-08T15:46:15.891Z"
+    }
+  ],
   "agentsMd": {
     "enabled": true,
     "globalMainEnabled": true,
