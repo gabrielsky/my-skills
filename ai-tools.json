@@ -76,21 +76,18 @@
       "updatedAt": "2026-12-08T15:46:15.878Z"
     },
     {
-      "id": "rea",
-      "name": "rea",
-      "description": "从 Claude Code 迁移",
-      "transport": "stdio",
+      "id": "notion",
+      "name": "notion",
+      "description": "从 T3 Code 收编",
+      "transport": "http",
       "enabled": true,
-      "command": "C:\\Program Files\\nodejs\\node.exe",
-      "args": [
-        "C:\\Program Files\\nodejs\\node_modules\\rea-agents\\scripts\\rea.mjs",
-        "mcp"
-      ],
-      "url": "",
+      "command": "",
+      "args": [],
+      "url": "https://mcp.notion.com/mcp",
       "env": {},
       "headers": {},
       "tags": [],
-      "updatedAt": "2026-12-08T15:46:15.891Z"
+      "updatedAt": "2026-12-08T16:04:17.698Z"
     }
   ],
   "agentsMd": {
