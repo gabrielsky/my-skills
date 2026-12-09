@@ -63,6 +63,7 @@
       "description": "从 Antigravity 全局配置 迁移",
       "transport": "stdio",
       "enabled": true,
+      "useLazyProxy": true,
       "command": "npx",
       "args": [
         "-y",
@@ -73,7 +74,7 @@
       "env": {},
       "headers": {},
       "tags": [],
-      "updatedAt": "2026-12-08T15:46:15.878Z"
+      "updatedAt": "2026-12-09T17:15:59.588Z"
     },
     {
       "id": "notion",
@@ -81,13 +82,14 @@
       "description": "从 T3 Code 收编",
       "transport": "http",
       "enabled": true,
+      "useLazyProxy": true,
       "command": "",
       "args": [],
       "url": "https://mcp.notion.com/mcp",
       "env": {},
       "headers": {},
       "tags": [],
-      "updatedAt": "2026-12-08T16:04:17.698Z"
+      "updatedAt": "2026-12-09T17:15:57.000Z"
     }
   ],
   "agentsMd": {
