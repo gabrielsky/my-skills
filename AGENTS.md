@@ -16,3 +16,6 @@
 # Build
 use mvnd
 
+# 个人编排喜好
+Java 行宽上限 `180`
+
