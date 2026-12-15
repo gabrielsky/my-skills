@@ -6,13 +6,7 @@ disable-model-invocation: true
 
 # doc-hygiene
 
-改完 markdown 后的文字自查。只管**文字卫生**，不管内容对错——规则对不对是 `cc-tech-spec-review`，需求全不全是 `cc-prd-review`。
-
-## 输入
-
-- 默认 `git diff`（含未提交改动），四类全查。
-- 文件路径：只查 B、C、D。A 类需要"删前"版本，无 diff 时跳过，在输出末尾注明"A 类未检查（无 diff）"。终稿里"封闭语义 + 否定重列"的句子可标为疑似 A1。
-- 想查历史改动：先 `git diff <base>..HEAD -- <file>`，把结果作为输入。
+文字自查。只管**文字卫生**
 
 ## A. 删除没删干净
 
