@@ -90,6 +90,23 @@
       "headers": {},
       "tags": [],
       "updatedAt": "2026-12-09T17:15:57.000Z"
+    },
+    {
+      "id": "aipaas",
+      "name": "aipaas",
+      "description": "从 T3 Code 收编",
+      "transport": "stdio",
+      "enabled": true,
+      "command": "/Applications/AI PaaS Helper.app/Contents/MacOS/aipaas-helper-desktop",
+      "args": [
+        "--mcp-stdio",
+        "9fa3b1f6-3444-4a82-adc8-80e3f5e2d427"
+      ],
+      "url": "",
+      "env": {},
+      "headers": {},
+      "tags": [],
+      "updatedAt": "2026-12-18T03:14:22.675Z"
     }
   ],
   "agentsMd": {
