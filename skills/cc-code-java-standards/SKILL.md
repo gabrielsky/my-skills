@@ -2,11 +2,11 @@
 name: cc-code-java-standards
 description: >-
   Java 17+ / Spring Boot 后端设计原则与编码规范：复杂度与一致性取舍、边界校验与反过度防御（JSpecify @NullMarked / 集合 / Optional / ID
-  不透明标识 / 规模拆批）、不可变建模（record / var / switch）、禁用 API（OrikaUtils / Date）、异常处理、专业命名与 180
+  不透明标识 / 规模拆批 / 包装类型优先）、不可变建模（record / var / switch）、禁用 API（OrikaUtils / Date）、异常处理、专业命名与 180
   字符行宽纪律。设计后端方案、编写或评审后端代码时使用。
 ---
 
-# cc-java-coding-standards
+# cc-code-java-standards
 
 面向后端系统设计与 Java 17+ / Spring Boot 项目的工程规范，核心目标是**控制复杂度、保持契约清晰、消除防御性噪音、明确快速失败**。
 
@@ -63,6 +63,11 @@ description: >-
 - **引入拆批前先查上游上限**：使用 `IN` 拆批（`partitionForQuery` / `PartitionUtils` / `Lists.partition`）、本地缓存、并行流或异步解耦前，先核实上游业务硬上限（配置条数上限、分页上限、单单明细规模）与真实调用方。
 - **有界小规模直接一次查询**：配置类、单聚合、单笔订单等已知有界且远低于阈值的查询，直接单次 DAO/SQL 查询与同步处理；**禁止**以“通用仓储/通用 Provider 将来可能大批量调用”或仿写存量习惯为由预设分批包装。
 - **真无界再在被调侧兜底**：仅当调用链存在明确无上限输入（离线全量任务、无分页批处理、实测慢查）时引入拆批，且收口在底层 Repository / DAO 内部，不在上层调用方重复写分片循环。
+
+### 2.7 优先使用包装类型，避免基本类型默认零值语义
+- **对象字段与方法签名统一使用包装类型**：JPA `@Entity`、DTO / VO / Command / Query、领域对象、`record` 组件、配置属性类等实例字段，以及类与接口的方法参数和返回值，优先统一使用包装类型（`Integer`、`Long`、`Boolean`、`Double` 等；金额与高精度小数用 `BigDecimal`），不以基本类型（`int`、`long`、`boolean`、`double`）承载业务模型或跨层契约。非空与可空语义由 `@NullMarked` / `@Nullable`（§2.3）显式表达，避免未赋值或反序列化时静默落成 `0` / `false`，以及跨层来回自动拆装箱。
+- **包装类型安全用法**：判等统一用 `Objects.equals(...)` / `.equals(...)`，禁止 `==` / `!=`；消费 `@Nullable Boolean` 用 `Boolean.TRUE.equals(...)` / `Boolean.FALSE.equals(...)` 防隐式拆箱 NPE；非空包装类型字段在构造阶段显式初始化，避免依赖默认零值。
+- **允许保留基本类型的边界**：① 局部控制与低层计算变量（`for` 循环下标、数组索引、方法内局部计数/累加器、`Math` / 位运算与 `IntStream` / `LongStream` 原始流内部计算）；② 编译期常量与语言/框架硬约束（`static final` 常量、`serialVersionUID`、注解 `@interface` 属性、`byte[]` 二进制缓冲，以及覆写 `equals` / `hashCode` / `compareTo` / `Predicate.test` 等既定基本类型签名）。
 
 ---
 
