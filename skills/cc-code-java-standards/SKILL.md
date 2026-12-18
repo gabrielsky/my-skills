@@ -1,7 +1,9 @@
 ---
-name: cc-java-coding-standards
+name: cc-code-java-standards
 description: >-
-  Java 17+ / Spring Boot 后端设计原则与编码规范：复杂度与一致性取舍、边界校验与反过度防御（JSpecify @NullMarked / 集合 / Optional / ID 不透明标识 / 规模拆批）、不可变建模（record / var / switch）、禁用 API（OrikaUtils / Date）、异常处理、专业命名与 180 字符行宽纪律。设计后端方案、编写或评审后端代码时使用。
+  Java 17+ / Spring Boot 后端设计原则与编码规范：复杂度与一致性取舍、边界校验与反过度防御（JSpecify @NullMarked / 集合 / Optional / ID
+  不透明标识 / 规模拆批）、不可变建模（record / var / switch）、禁用 API（OrikaUtils / Date）、异常处理、专业命名与 180
+  字符行宽纪律。设计后端方案、编写或评审后端代码时使用。
 ---
 
 # cc-java-coding-standards

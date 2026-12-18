@@ -1,5 +1,5 @@
 ---
-name: cc-simple-review
+name: cc-code-simple-review
 description: 仅手动触发。
 disable-model-invocation: true
 ---

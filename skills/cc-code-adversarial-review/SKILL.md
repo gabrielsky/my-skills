@@ -1,7 +1,8 @@
 ---
-name: cc-adversarial-review
+name: cc-code-adversarial-review
 description: >-
-  基于 T3 delegate_task 的异构双模型对抗审查管线（一阶猎手高召回找问题与可砍冗余 → 二阶异构质证官按信任边界、副作用与 80 分置信度硬截断拦截防御性膨胀），支持技术方案、未提交工作区改动与已提交 commit 审查。
+  基于 T3 delegate_task 的异构双模型对抗审查管线（一阶猎手高召回找问题与可砍冗余 → 二阶异构质证官按信任边界、副作用与 80
+  分置信度硬截断拦截防御性膨胀），支持技术方案、未提交工作区改动与已提交 commit 审查。
 disable-model-invocation: true
 ---
 

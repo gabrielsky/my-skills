@@ -1,5 +1,5 @@
 ---
-name: cc-modify
+name: cc-code-modify
 description: 用于用户要求修改已有代码或交付物，尤其是调整业务概念、对象命名、职责、字段含义或行为，以及根据评审修改已有提交、MR 或 PR 时。
 ---
 
