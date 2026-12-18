@@ -22,7 +22,7 @@ disable-model-invocation: true
 2. **调用 `orchestrator_capabilities` 完成异构双模型配对**：
    - 当前线程首次委托前调用一次 `orchestrator_capabilities`（若顶层未直接暴露 `delegate_task`，经 `t3-code` MCP `tool_search` + `tool_call` 或 `T3_ACP_MCP_NODE` 调用）。
    - **异构对抗配对原则（打破同模型回音室）**：
-     - **一阶猎手（`Generator`）**：用户点名模型/参数时严格按用户指定（如 `codex / gpt-6.3-astra, reasoningEffort: ultra`）；未指定时优先选可用外部强推理模型（如 `codex` 旗舰模型 `high`/`xhigh`）。
+     - **一阶猎手（`Generator`）**：用户点名模型/参数时严格按用户指定（如 `codex / gpt-6.3-astra, reasoningEffort: ultra`）；未指定时，继承当前会话模型配置。
      - **二阶质证官（`Skeptic Validator`）**：优先选与一阶猎手**不同 Provider 或不同模型家族**的强模型（如一阶用 `codex`，二阶选 `antigravity` 旗舰模型或 `claudeAgent`；若仅单一可用 Provider，二阶亦必须作为**全新零上下文独立 `delegate_task`** 启动，绝不复用一阶会话）。
 3. **解析挂载规范的真实绝对路径**：
    - 定位本技能质证标尺 `<本技能目录>/references/skeptic-rubric.md`、`cc-java-coding-standards/SKILL.md`（涉及 Java/Kotlin 时）、`cc-testing-boundaries/SKILL.md`（涉及测试时）及仓库根目录 `CLAUDE.md` / `AGENTS.md` / `REVIEW.md`（存在时）的绝对路径。
