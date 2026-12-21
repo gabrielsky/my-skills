@@ -80,12 +80,10 @@
 
 本 Story 行为规格已落盘：`docs/epics/YYYY-MM-<epic-slug>/stories/<NN>-<story-slug>/spec.md`（`story-map.md` 已更新为 `spec-ready`）。
 
-1. **技术方案设计（可选，复杂改造时使用）**：
-   - 若本 Story 涉及复杂架构或上游模块调整，可先运行 `/cc-design-proposal` 完成技术设计。
-2. **进入研发拆票**：
-   - 运行 `/to-tickets docs/epics/YYYY-MM-<epic-slug>/stories/<NN>-<story-slug>/spec.md`（若有远端 Story Issue，一并附上传入关联父 Issue），由研发视角结合代码库拆出开发 Ticket。
-3. **编码实现与验收**：
-   - Ticket 确认后，运行 `/implement-spec` 执行 TDD 实现与 code review。
-4. **本 Story 交付后**：
+1. **技术方案设计与研发全流程（推荐，涉及方案设计时使用）**：
+   - 运行 `/cc-epics-tec-spec docs/epics/YYYY-MM-<epic-slug>/stories/<NN>-<story-slug>/spec.md`（或 `$cc-epics-tec-spec`；若有远端 Story Issue 可一并附上），串联技术方案设计、写入 Story Issue、双评审、拆票与并发实现。
+2. **轻量路径（无需单独技术方案设计时直接拆票实现）**：
+   - 运行 `/to-tickets docs/epics/YYYY-MM-<epic-slug>/stories/<NN>-<story-slug>/spec.md`（若有远端 Story Issue 一并附上）拆出开发 Ticket，确认后运行 `/implement-spec` 执行 TDD 实现与 code review。
+3. **本 Story 交付后**：
    - 运行 `/cc-epics docs/epics/YYYY-MM-<epic-slug>/story-map.md` 更新状态为 `done` 并领取下一个前沿 Story。
 ```

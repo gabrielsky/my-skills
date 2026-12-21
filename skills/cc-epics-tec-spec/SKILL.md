@@ -1,6 +1,6 @@
 ---
 name: cc-epics-tec-spec
-description: 从 cc-epics 的 Story spec.md 出发，串联技术方案设计（grill-with-docs）、写入 Story Issue（to-spec）、双独立 subagent 评审与反思、人工门禁、拆票（to-tickets）及并发实现（implement）。
+description: 从 cc-epics 的 Story spec.md 出发，串联技术方案设计（grill-with-docs）、写入 Story Issue（to-spec）、双独立 subagent 评审与反思、人工门禁、拆票（to-tickets）及并发实现（implement）；内部 subagent 统一经 T3 delegate_task（Gemini Neon / high）委派。
 disable-model-invocation: true
 ---
 
@@ -13,6 +13,18 @@ disable-model-invocation: true
 - **顺序推进、自动衔接**：严格按步骤 1 → 8 执行，并持续更新可见的步骤进度；每个非门禁步骤达成**完成标准**后，立即自动进入下一步。
 - **仅在明确节点停下**：只在以下节点暂停等待用户输入——步骤 1 缺信息反问、步骤 2（`$grill-with-docs`）与步骤 6（`$to-tickets` 草稿核对）的交互轮次，以及**步骤 5（门禁 1）**、**步骤 7（门禁 2）**。
 - **子技能调用方式**：按宿主能力调用 `$grill-with-docs`、`$to-spec`、`$to-tickets`、`$implement`；若宿主限制模型直接触发 `disable-model-invocation: true` 的技能，直接读取对应技能的 `SKILL.md` 并完整执行其流程（`$grill-with-docs` 等价于同时启用 `grilling` 与 `domain-modeling`）。
+
+## 统一 Subagent 委托规范（T3 `delegate_task`）
+
+本流程内**所有内部 subagent**（步骤 2 事实探查、步骤 4/5 方案评审与反思、步骤 8 共享探查 / 并发实现 / 整体评审与修复）统一经 T3 `delegate_task` 委派：
+
+- **前置探测与模型锁定**：当前线程首次委派前调用一次 `orchestrator_capabilities` 核验可用模型与参数键，固定传入：
+  `target: { providerInstanceId: "antigravity", model: "gemini-4-neon", options: { thought_level: "high" } }`（以 `orchestrator_capabilities` 实际返回的 Antigravity `gemini-4-neon` 及其 effort/thought 选项键为准，显式覆盖父会话默认档位）。若目标 Provider 或模型不可用，如实告知用户并暂停，不私自切换其他模型或退回原生子代理。
+- **通用参数与生命周期**：统一 `mode: "async"`；省略 `clientRequestId`（由 T3 自动生成，避免重试/复审/多波次命中幂等去重）；省略 `runtimeMode`（继承父会话）。每次新评审、复审、反思或重试都发起全新 `delegate_task`，不向已有 `childThreadId` 发 `t3_thread_send`；终止废弃或多余子任务时用 `task_cancel`。
+- **隔离模式**：只读探查与评审用 `isolation: "shared"`；并发写代码实现用 `isolation: "worktree"`（派发前确保父工作区干净且位于最新集成分支 `HEAD`，由 T3 基于该 commit 自动创建独立 checkout，不在 shell 或 `task` 中手建 worktree）。
+- **异步唤醒与汇聚**：派发后按返回 `next` 指示结束本轮等待自动唤醒，不轮询 `task_status` 或 `sleep`；收到完成唤醒后再调用 `task_status` 读取完整 `summary`。需整批汇聚的步骤（步骤 2 并发探查、步骤 8.4 双轴评审）在兄弟任务未全完成时继续等待；步骤 8.2–8.3 滚动 DAG 可在单个 Ticket 完成唤醒后立即集成并派发新解锁前沿，再结束本轮等待其余运行中子任务。
+- **子任务公共契约**：委派子代理无父对话历史，主会话必须在 `task` 中提供所有引用文档/规范的**实际绝对路径**，并明确约束：专注本任务、不在子代理内部再调用 `delegate_task` 或派生子代理；只读任务严禁修改仓库内文件或执行 `git` 写操作。
+- **入口兜底**：T3 内若顶层未直接暴露 `delegate_task`，须经 `t3-code` MCP `tool_search` + `tool_call` 或 `T3_ACP_MCP_NODE` 加载调用，不退回原生子代理；仅完全脱离 T3 运行且无上述入口时才退回宿主原生 subagent。
 
 ---
 
@@ -35,7 +47,7 @@ disable-model-invocation: true
 
 调用 `$grill-with-docs`（即 `grilling` + `domain-modeling`），以 `spec.md` 的外部行为与验收场景为输入，围绕技术实现完成逐轮设计访谈：
 
-1. **事实自查先行**：凡可从代码库、配置、表结构或既有文档查明的客观事实，派独立只读探索 subagent 查证，只把真正的**技术决策**推上前沿提问。
+1. **事实自查先行**：凡可从代码库、配置、表结构或既有文档查明的客观事实，按「统一 Subagent 委托规范」通过 `delegate_task` 派只读探索子代理查证（`title: "代码事实探查·<主题>"`，`role: "research"`，`isolation: "shared"`），只把真正的**技术决策**推上前沿提问。
 2. **技术决策树覆盖**：按轮次收口前沿，涵盖模块边界与上下游影响、数据模型/迁移、接口契约与事件流、并发/一致性/幂等/容错与回滚策略，以及**测试缝（seams）与测试策略**（在本步一并拍板，确保步骤 3 无需再反问）。
 3. **同步维护领域文档**：按 `domain-modeling` 实时校验并更新 `GLOSSARY.md`；仅在满足「难逆转 + 缺上下文易困惑 + 真实权衡」三条件时提议新增 `docs/adr/`。
 
@@ -59,16 +71,16 @@ disable-model-invocation: true
 
 ## 步骤 4：双独立 Subagent 评审与反思
 
-开始本步前，先读取 [`references/spec-review-protocol.md`](references/spec-review-protocol.md)，并严格串行调度两个**全新、上下文隔离**的独立 subagent（均不复用主对话历史）：
+开始本步前，先读取 [`references/spec-review-protocol.md`](references/spec-review-protocol.md) 并解析其**实际绝对路径**，按「统一 Subagent 委托规范」严格串行发起两个全新的 `delegate_task`（均使用 `role: "review"`、`isolation: "shared"`）：
 
-1. **Subagent A（独立评审）**：
-   - 仅通过上下文指针传入：[`references/spec-review-protocol.md`](references/spec-review-protocol.md)（一轮评审章节）、目标 Story Issue（含 `技术方案`）、`spec.md`、`prd.md`、`GLOSSARY.md`、相关 `docs/adr/` 与仓库规范文档路径。
-   - 允许只读查阅代码库核验技术可行性与现状假设，产出 **`review一轮结果`**（逐条带稳定编号 `[R#]`、严重度 `P0/P1/P2`、证据、改进建议，以及整体评级 `A/B/C`）。
-2. **Subagent B（独立反思）**：
-   - 在 Subagent A 完成后启动**第二个全新 subagent**，传入 [`references/spec-review-protocol.md`](references/spec-review-protocol.md)（二轮反思章节）、`review一轮结果` 全文、以及相同的 `技术方案` / `spec.md` / 仓库上下文指针。
-   - 独立查阅代码与文档，对 `[R1..Rn]` 逐条核验真伪与严重度，裁定为 **确认成立 / 需拍板 / 驳回**，剔除误报与过度设计，重算最终整体评级（`A/B/C`）。
+1. **Subagent A（独立评审，`title: "方案一轮评审员"`）**：
+   - 在 `task` 中仅通过上下文指针传入（文件路径用绝对路径）：`references/spec-review-protocol.md`（指明执行「二、Subagent A：一轮独立评审」）、目标 Story Issue（含 `技术方案`）、`spec.md`、`prd.md`、`GLOSSARY.md`、相关 `docs/adr/` 与仓库规范文档。
+   - 只读查阅代码库核验技术可行性与现状假设，产出 **`review一轮结果`**（逐条带稳定编号 `[R#]`、严重度 `P0/P1/P2`、证据、改进建议，以及整体评级 `A/B/C`）；派发后等待唤醒，再通过 `task_status` 读取完整结果。
+2. **Subagent B（独立反思，`title: "方案二轮反思员"`）**：
+   - 在 Subagent A 完成后发起**第二个全新 `delegate_task`**，传入 `references/spec-review-protocol.md` 绝对路径（指明执行「三、Subagent B：二轮独立反思」）、`review一轮结果` 全文、以及相同的 `技术方案` / `spec.md` / 仓库上下文指针。
+   - 独立只读查阅代码与文档，对 `[R1..Rn]` 逐条核验真伪与严重度，裁定为 **确认成立 / 需拍板 / 驳回**，剔除误报与过度设计，重算最终整体评级（`A/B/C`）。
 3. **汇总发送用户审核**：
-   - 按 `references/spec-review-protocol.md` 的汇报卡片格式，向用户呈现：一轮→终评变化、**确定的问题清单**（含 `确认成立` 与 `需拍板` 项及推荐改法）以及已驳回误报的一行摘要。
+   - 按 `references/spec-review-protocol.md` 的汇报卡片格式，向用户呈现：一轮→终评变化、**确定的问题清单**（含 `确认成立` 与 `需拍板` 项及推荐改法）以及已驳回误报的一行摘要（可附两个委托子线程 `link`）。
    - 在用户审核前，**不擅自改动** Story Issue 中的 `技术方案`。
 
 **完成标准**：Subagent A 与 Subagent B 均已完成，且经过反思核定的确定问题与最终评级已发送给用户 → 自动进入步骤 5。
@@ -81,7 +93,7 @@ disable-model-invocation: true
 
 按用户反馈分支处理：
 - **明确放行**（如「放行 / 通过 / 继续」）→ 自动进入步骤 6。
-- **采纳全部或部分问题先修订**：按用户拍板修改 Story Issue 中的 `技术方案`（涉及术语/ADR 同步更新），汇报修订摘要与对应关闭的问题 ID，**再次停留在本步等待用户确认放行**（若用户要求复审，再按需补跑复审）。
+- **采纳全部或部分问题先修订**：按用户拍板修改 Story Issue 中的 `技术方案`（涉及术语/ADR 同步更新），汇报修订摘要与对应关闭的问题 ID，**再次停留在本步等待用户确认放行**（若用户要求复审，按步骤 4 发起全新 `delegate_task` 复审）。
 - **方案需大改 / 打回**：回到步骤 2 针对分歧点重新走 `$grill-with-docs` → 步骤 3 更新 Story Issue → 步骤 4 重新评审。
 
 **完成标准**：用户明确放行当前 Story Issue 中的 `技术方案` → 自动进入步骤 6。
@@ -119,24 +131,24 @@ disable-model-invocation: true
 
 ## 步骤 8：`$implement` 派送 Subagent 并发执行
 
-按 Ticket DAG 驱动多 subagent 并发交付，目标是将整个 Story 完整、绿灯地交付到单一 **集成分支（integration branch）**：
+按 Ticket DAG 与「统一 Subagent 委托规范」通过 T3 `delegate_task` 驱动多子代理并发交付，目标是将整个 Story 完整、绿灯地交付到单一 **集成分支（integration branch）**：
 
 1. **准备集成分支与共享探查**：
-   - 按仓库分支规范从最新基线创建 Story 集成分支；若 `story-map.md` 中本 Story 仍为 `spec-ready`，更新为 `in-progress`。
-   - 若多张 Ticket 共享复杂的代码库探查，可先派 1 个只读探索 subagent 将共用笔记写到仓库外临时目录，供后续实现 subagent 通过指针复用。
-2. **按前沿波次并发派发实现 Subagent**：
+   - 按仓库分支规范从最新基线创建 Story 集成分支；若 `story-map.md` 中本 Story 仍为 `spec-ready`，更新为 `in-progress` 并先提交到集成分支，确保父工作区干净，作为后续 `isolation: "worktree"` 派发的基线 commit。
+   - 若多张 Ticket 共享复杂的代码库探查，可先发起 1 个只读 `delegate_task`（`title: "共享代码探查员"`，`role: "research"`，`isolation: "shared"`），将共用探查笔记落盘到仓库外临时目录，供后续实现子代理通过绝对路径指针复用。
+2. **按前沿波次并发派发实现子代理**：
    - 计算当前 **Frontier**（所有前置 `Blocked by` 均已完成且尚未开工的 Ticket）。
-   - 为前沿中的每张 Ticket 各派发 1 个**全新上下文、独立隔离 worktree/分支**（基于最新集成分支）的实现 subagent，并发执行。
-   - 给每个 subagent 仅传精简**上下文指针**：目标 Ticket 编号/URL、Story Issue（`技术方案`）、`spec.md`、`GLOSSARY.md`/ADR、前置已合并提交摘要。
-   - 每个实现 subagent 内按 **`$implement`** 流程执行：读取 Ticket → 在约定测试缝执行 `tdd` → 持续运行编译/类型检查与单测 → 提交到自己的分支 → 汇报前同步最新集成分支（rebase/merge）确保无冲突。
+   - 确认父工作区干净且处于最新集成分支 `HEAD`，为前沿中的每张 Ticket 并发发起 1 个全新 `delegate_task`（`title: "实现·#<Ticket编号> <简短标题>"`，`role: "implementation"`，`isolation: "worktree"`）。由 T3 基于当前集成分支 `HEAD` 自动创建独立 checkout，不在 shell 或 `task` 中手建 worktree。
+   - 在 `task` 中仅传精简**上下文指针**（文件路径用绝对路径）：目标 Ticket 编号/URL、Story Issue（`技术方案`）、`spec.md`、`GLOSSARY.md`/ADR、共用探查笔记（若有）、前置已合并提交摘要及当前集成分支名。
+   - 要求每个实现子代理在自己的 worktree 分支内独立按 **`$implement`** 核心流程完成开发（不在子代理内派生子代理，整体 `code-review` 留给第 4 小步统一执行）：读取 Ticket → 在约定测试缝执行 `tdd` → 持续运行编译/类型检查与单测 → 提交到当前 worktree 分支 → 汇报**分支名、HEAD commit SHA、变更摘要与验证结果**。
 3. **串行集成与滚动解锁前沿**：
-   - 每当有实现 subagent 完成，按顺序将其分支合并/快进到集成分支（避免并发合入竞争），按 `docs/agents/issue-tracker.md` 更新该 Ticket 状态/评论。
-   - 立即重算 Frontier；一旦有新 Ticket 解锁，马上并发派发下一批全新实现 subagent，循环直至 DAG 中全部 Ticket 完成。
-   - 若某个 subagent 失败或遇到方案未覆盖的阻断歧义，如实停报异常与现场，不静默吞错。
+   - 每当任一实现委托完成唤醒主会话，通过 `task_status` 读取结果，按顺序将其 worktree 分支/提交合入（rebase/fast-forward 或 merge）集成分支并保持工作区干净，按 `docs/agents/issue-tracker.md` 更新该 Ticket 状态/评论（遇简单冲突由主会话就地解决并复验，复杂冲突单独发起 1 个修复 `delegate_task`）。
+   - 立即重算 Frontier；一旦有新 Ticket 解锁，马上基于更新后的集成分支 `HEAD` 并发派发下一批全新 `delegate_task`，结束本轮等待其余运行中子任务（不轮询仍在运行的兄弟任务），循环直至 DAG 中全部 Ticket 完成。
+   - 若某个子任务失败或遇到方案未覆盖的阻断歧义，如实停报异常与现场（必要时用 `task_cancel` 终止受影响的未完成子任务），不静默吞错。
 4. **整体验收与收尾**：
    - 所有 Ticket 集成完毕后，在集成分支运行全量编译与测试验证；
-   - 对集成分支整体 diff 执行一次 `code-review`；若有需修问题，派单个全新实现 subagent 统一修复并复验；
-   - 清理所有临时实现 subagent 的 worktree（保留集成分支）；
+   - 对集成分支整体 diff 执行一次 `code-review`（其内部评审 subagent 同样按统一规范经 `delegate_task` 派发，`role: "review"`，`isolation: "shared"`）；若有需修问题，发起 1 个全新 `delegate_task`（`title: "整体验收修复"`，`role: "implementation"`，`isolation: "shared"`）在集成分支统一修复、提交并复验；
+   - 确认集成分支状态干净并保留（T3 托管的子任务 worktree 由 T3 生命周期管理，无需手动强删；仅在非 T3 兜底模式自建了临时 worktree 时清理之）；
    - 向用户输出最终交付汇报：集成分支名、已完成 Ticket 清单与提交列表、全量验证与 code-review 结论，以及后续提 MR/PR 或更新 `story-map.md` 的建议。
 
-**完成标准**：全部 Ticket 已合入集成分支、全量验证与整体 `code-review` 通过、临时 worktree 已清理，且交付汇报已输出。
+**完成标准**：全部 Ticket 已合入集成分支、全量验证与整体 `code-review` 通过、集成分支状态干净，且交付汇报已输出。

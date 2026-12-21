@@ -2,7 +2,7 @@
 name: cc-epics
 description: >-
   以产品与用户视角将大需求拆解为 docs/epics/ 下的垂直 Story（prd.md、story-map.md、各 Story intent.md），并按 Story
-  滚动细化为用户可理解的行为规格 spec.md，衔接 /to-tickets 与 /implement-spec。
+  滚动细化为用户可理解的行为规格 spec.md，衔接 /cc-epics-tec-spec（或 /to-tickets 与 /implement-spec）。
 disable-model-invocation: true
 ---
 
@@ -24,7 +24,7 @@ disable-model-invocation: true
 | 输入形态                                                       | 模式                   | 目标                                                        |
 | ---------------------------------------------------------- | -------------------- | --------------------------------------------------------- |
 | 新需求（一段话、草稿、Issue 链接/编号、现成 PRD 路径）                          | **模式 A：立项拆 Story**   | 对齐业务口径，产出 `prd.md`、`story-map.md` 与各 Story `intent.md`    |
-| 已有 Story 的 `intent.md` 路径（推荐），或 Story 目录 / Epic + Story 编号 | **模式 B：滚动细化单 Story** | 将该 Story 细化为产品/用户可理解的行为规格 `spec.md`，更新状态并交接 `/to-tickets` |
+| 已有 Story 的 `intent.md` 路径（推荐），或 Story 目录 / Epic + Story 编号 | **模式 B：滚动细化单 Story** | 将该 Story 细化为产品/用户可理解的行为规格 `spec.md`，更新状态并交接 `/cc-epics-tec-spec`（或 `/to-tickets`） |
 | 已有 Epic 的 `story-map.md` 或 Epic 目录（未指定具体 Story）            | **模式 C：前沿盘点与同步**     | 展示当前可开工的 Story 前沿（frontier），供用户选择推进、更新状态或补建远端 Issue       |
 
 ## 目录布局约定
@@ -132,12 +132,7 @@ Gate 2 确认后，**主动询问用户**是否将 Epic 与 Story 骨架同步�
 
 ### B4. 下游交接（Handoff）
 
-展示 `spec.md` 路径与核心摘要，按 [`references/story-spec-template.md`](references/story-spec-template.md) 末尾的交接格式输出下游命令：
-
-1. 若本 Story 涉及复杂架构改造，可先运行 `/cc-epics-tec-spec` 做技术设计；否则直接进入开发拆票；
-2. 运行 `/to-tickets` 读取 `spec.md` 并结合代码库拆为开发 Ticket（有远端 Story Issue 时一并传入关联）；
-3. 运行 `/implement-spec` 推进实现、TDD 与 code review；
-4. 该 Story 交付后，运行 `/cc-epics docs/epics/YYYY-MM-<epic-slug>/story-map.md` 更新状态并领取下一个前沿 Story。
+展示 `spec.md` 路径与核心摘要，按 [`references/story-spec-template.md`](references/story-spec-template.md) 末尾的交接格式输出下游命令：需要技术方案设计时交接 `/cc-epics-tec-spec`（`$cc-epics-tec-spec`）走「技术方案设计 → 写入 Story Issue → 双评审 → 拆票 → 并发实现」全流程；无需单独技术方案时直接交接 `/to-tickets` → `/implement-spec`；该 Story 交付后运行 `/cc-epics docs/epics/YYYY-MM-<epic-slug>/story-map.md` 更新状态并领取下一个前沿 Story。
 
 ---
 
@@ -168,8 +163,8 @@ Gate 2 确认后，**主动询问用户**是否将 Epic 与 Story 骨架同步�
 | `research`                        | **直接调用**  | 仅用于核实外部平台业务规则或产品能力边界（如第三方开放能力限制）                        |
 | `/wayfinder`                      | **交接给用户** | A0 判定业务方向雾度过高、无法直接拆交付 Story 时                           |
 | `/grill-me` → `/to-spec`          | **交接给用户** | A0 判定单 Story 即可闭环、无需建 Epic 时                            |
-| `/cc-design-proposal`             | **交接给用户** | B4 之后、开发前若需对复杂技术方案做专门设计评审时                              |
-| `/to-tickets` → `/implement-spec` | **交接给用户** | B4 单 Story `spec.md` 就绪后，进入研发阶段结合代码拆开发 Ticket 与编码实现     |
+| `/cc-epics-tec-spec`              | **交接给用户** | B4 单 Story `spec.md` 就绪后，需技术方案设计、双评审、拆票与并发实现全流程时   |
+| `/to-tickets` → `/implement-spec` | **交接给用户** | B4 单 Story `spec.md` 就绪且无需单独技术方案设计时，直接拆开发 Ticket 与编码实现 |
 | `/setup-matt-pocock-skills`       | **交接给用户** | 用户希望配置远端 tracker 但仓库尚无 `docs/agents/issue-tracker.md` 时 |
 
 ## 参考文档（按分支加载）
