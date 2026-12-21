@@ -121,6 +121,6 @@ disable-model-invocation: true
 
 ## 边界
 
-- 只管中文技术文档/PRD 的术语。代码内部命名规范走 `java-coding-standards` 等专门 skill。
+- 只管中文技术文档/PRD 的术语。代码内部命名规范走 `cc-code-java-standards` 等专门 skill。
 - 与 cc-prd-review 的关系：cc-prd-review 是整篇全维度审、仅手动；本 skill 单术语维度、可自动触发。用户在做 PRD 全面 review 时让 cc-prd-review 主导，术语细节可调用本 skill。
 - 改写模式动源文件前必须确认，这是不可逆操作。

@@ -6,7 +6,7 @@ trigger: 变更包含后端生产 Java/Kotlin 文件（按需改为测试文件�
 file_filter: 后端生产 Java/Kotlin 变更文件（`src/main/**`）
 proposal_mode: single   # single（单解举证） | multi（多解双方案） | hybrid（确定项单解 + 复杂项双方案）
 standards:
-  - cc-java-coding-standards
+  - cc-code-java-standards
 ---
 
 # <填写与 title 一致的侦察员名称>

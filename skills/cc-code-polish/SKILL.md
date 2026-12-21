@@ -1,7 +1,7 @@
 ---
 name: cc-code-polish
 description: >-
-  基于 T3 delegate_task 窄镜头并发侦察与正收益终审的代码直接打磨技能（契约瘦身、包装类型、复杂逻辑双方案化简、专业命名与 180 行宽收口），支持在 scouts/
+  基于 T3 delegate_task 窄镜头并发侦察与正收益终审的代码直接打磨技能（契约瘦身、包装类型、复杂逻辑双方案化简、专业命名与 150 行宽收口），支持在 scouts/
   下零改主流程扩展新侦察员。
 disable-model-invocation: true
 ---

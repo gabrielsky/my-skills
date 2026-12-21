@@ -6,12 +6,12 @@ trigger: 变更包含后端生产 Java/Kotlin 文件（`src/main/**`）
 file_filter: 后端生产 Java/Kotlin 变更文件（`src/main/**`）
 proposal_mode: single
 standards:
-  - cc-java-coding-standards
+  - cc-code-java-standards
 ---
 
 # 契约瘦身侦察员
 
-只对照 `cc-java-coding-standards` **§2.1–§2.6** 检查三项：`@NullMarked` 补齐与内部冗余判空清理、ID 数值范围校验清理、有界规模下的 `partitionForQuery` 等分批查询拆除。不跨界点评命名、排版或一般逻辑重构。
+只对照 `cc-code-java-standards` **§2.1–§2.6** 检查三项：`@NullMarked` 补齐与内部冗余判空清理、ID 数值范围校验清理、有界规模下的 `partitionForQuery` 等分批查询拆除。不跨界点评命名、排版或一般逻辑重构。
 
 ## 报出前必查的代码证据与禁区（查不到证据不报）
 

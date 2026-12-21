@@ -25,7 +25,7 @@ disable-model-invocation: true
      - **一阶猎手（`Generator`）**：用户点名模型/参数时严格按用户指定（如 `codex / gpt-6.3-astra, reasoningEffort: ultra`）；未指定时，继承当前会话模型配置。
      - **二阶质证官（`Skeptic Validator`）**：优先选与一阶猎手**不同 Provider 或不同模型家族**的强模型（如一阶用 `codex`，二阶选 `antigravity` 旗舰模型或 `claudeAgent`；若仅单一可用 Provider，二阶亦必须作为**全新零上下文独立 `delegate_task`** 启动，绝不复用一阶会话）。
 3. **解析挂载规范的真实绝对路径**：
-   - 定位本技能质证标尺 `<本技能目录>/references/skeptic-rubric.md`、`cc-java-coding-standards/SKILL.md`（涉及 Java/Kotlin 时）、`cc-testing-boundaries/SKILL.md`（涉及测试时）及仓库根目录 `CLAUDE.md` / `AGENTS.md` / `REVIEW.md`（存在时）的绝对路径。
+   - 定位本技能质证标尺 `<本技能目录>/references/skeptic-rubric.md`、`cc-code-java-standards/SKILL.md`（涉及 Java/Kotlin 时）、`cc-testing-boundaries/SKILL.md`（涉及测试时）及仓库根目录 `CLAUDE.md` / `AGENTS.md` / `REVIEW.md`（存在时）的绝对路径。
 
 **完成判据**：已确定审查模式与精确取数命令/文件路径，排定一阶与二阶的 `target` 模型配置，并拿到规范文件绝对路径。
 
@@ -55,7 +55,7 @@ disable-model-invocation: true
 将一阶返回的 `[C#]` 与 `[S#]` 剥离说理铺陈、仅保留客观条目，通过新的 `delegate_task` 派发给异构模型子代理（`title: "对抗二阶·反膨胀质证官"`，`role: "review"`，`mode: "async"`，`isolation: "shared"`，`target` 填第 1 步选定的质证官模型），派发后按 `next` 等待唤醒：
 
 - **只读与独立核查铁律**：只读不改文件、不派子代理；**必须亲自查验源码/调用链核实一阶每条断言，默认假设一阶存在过度防御偏置**。
-- **必读标尺**：首先完整读取 `<本技能目录>/references/skeptic-rubric.md`，以及传入的仓库规范绝对路径（`cc-java-coding-standards`、`cc-testing-boundaries`、仓库 `CLAUDE.md`/`AGENTS.md`）。
+- **必读标尺**：首先完整读取 `<本技能目录>/references/skeptic-rubric.md`，以及传入的仓库规范绝对路径（`cc-code-java-standards`、`cc-testing-boundaries`、仓库 `CLAUDE.md`/`AGENTS.md`）。
 - **逐条过三道铁门并给出量化评分**（详规见 `skeptic-rubric.md`）：
   1. **门 1（真实可达与信任边界门）**：核查上游是否已约束、框架默认行为是否已覆盖、是否超出真实部署假设与内部可信契约边界。
   2. **门 2（副作用与反向复杂度门）**：推演照一阶草案修改后，是否会改变既有初始化时序、破坏向后兼容、引入新状态/锁/泄漏，或让代码比原问题更脆弱；若缺陷为真但一阶改法过重，**重写为更简改法**。

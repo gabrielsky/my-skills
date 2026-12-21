@@ -6,13 +6,13 @@ trigger: 变更包含后端 Java/Kotlin 文件
 file_filter: 全部 Java/Kotlin 变更文件
 proposal_mode: hybrid
 standards:
-  - cc-java-coding-standards
+  - cc-code-java-standards
   - CONTEXT.md
 ---
 
 # 命名与表达侦察员
 
-对照仓库 `CONTEXT.md` 领域术语与 `cc-java-coding-standards` **§6.1–§6.2**，打磨专业地道命名并剔除零信息量噪音注释。对已清晰达意的常规命名不吹毛求疵，不跨界审查判空、拆批或算法重组。
+对照仓库 `CONTEXT.md` 领域术语与 `cc-code-java-standards` **§6.1–§6.2**，打磨专业地道命名并剔除零信息量噪音注释。对已清晰达意的常规命名不吹毛求疵，不跨界审查判空、拆批或算法重组。
 
 ## 取证与辨析要点
 
