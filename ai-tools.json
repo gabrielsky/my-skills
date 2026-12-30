@@ -68,7 +68,6 @@
         "skills/wecomcli-contact": true,
         "skills/wecomcli-disk": true,
         "skills/wecomcli-doc": true,
-        "skills/wecomcli-doc-manage": true,
         "skills/wecomcli-email": true,
         "skills/wecomcli-media": true,
         "skills/wecomcli-meeting": true,
@@ -78,7 +77,8 @@
         "skills/wecomcli-sheet": true,
         "skills/wecomcli-smartpage": true,
         "skills/wecomcli-smartsheet": true,
-        "skills/wecomcli-todo": true
+        "skills/wecomcli-todo": true,
+        "skills/wecomcli-doc-manage": true
       },
       "addedAt": "2026-12-28T05:20:53.193Z"
     }

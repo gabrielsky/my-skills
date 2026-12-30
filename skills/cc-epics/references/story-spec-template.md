@@ -81,7 +81,7 @@
 本 Story 行为规格已落盘：`docs/epics/YYYY-MM-<epic-slug>/stories/<NN>-<story-slug>/spec.md`（`story-map.md` 已更新为 `spec-ready`）。
 
 1. **技术方案设计与研发全流程（推荐，涉及方案设计时使用）**：
-   - 运行 `/cc-epics-tec-spec docs/epics/YYYY-MM-<epic-slug>/stories/<NN>-<story-slug>/spec.md`（或 `$cc-epics-tec-spec`；若有远端 Story Issue 可一并附上），串联技术方案设计、写入 Story Issue、双评审、拆票与并发实现。
+   - 运行 `/cc-story-design docs/epics/YYYY-MM-<epic-slug>/stories/<NN>-<story-slug>/spec.md` 完成技术方案 Grill、写入 Story Issue、分级评审与窄 PR 拆 Task，再运行 `/cc-story-impl` 分档位实现。
 2. **轻量路径（无需单独技术方案设计时直接拆票实现）**：
    - 运行 `/to-tickets docs/epics/YYYY-MM-<epic-slug>/stories/<NN>-<story-slug>/spec.md`（若有远端 Story Issue 一并附上）拆出开发 Ticket，确认后运行 `/implement-spec` 执行 TDD 实现与 code review。
 3. **本 Story 交付后**：
