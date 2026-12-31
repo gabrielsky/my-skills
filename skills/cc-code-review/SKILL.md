@@ -38,10 +38,13 @@ disable-model-invocation: true
 
 根据第 1 步的文件清单，**只派发命中触发条件的维度**；未命中的维度由主会话跳过并记录原因。所有命中的维度通过 T3 的 `delegate_task` 并行派发具名子代理（若当前线程尚未调用过 `orchestrator_capabilities`，首次派发前先调用一次）：
 
-- **`title`（子代理名字）**：按下方维度表赋予专属名字；首次审查用 `<子代理名>`，增量复审用 `<子代理名>（复审）`（每次复审均发起新的 `delegate_task`，不对上轮 `childThreadId` 发消息续聊）。
+- **`title`（子代理名字）**：按下方维度表赋予专属名字；首次审查用 `<子代理名>`，增量复审用 `<子代理名>（复审）`（跨报告复审均发起新的 `delegate_task`，不对上次报告的 `childThreadId` 发消息续聊）。
 - **委托参数**：`role: "review"`，`mode: "async"`；省略 `clientRequestId`（由 T3 自动生成，避免同线程复审命中幂等去重）；保持默认 `isolation: "shared"`；不设 `runtimeMode`（继承父会话，避免触发审批挂起）；用户未指定评审模型时省略 `target`，指定时按 `orchestrator_capabilities` 填入 `target`。
-- **规范实路径解析与存在性判断**：对需加载规范 skill 或本技能 `references/*.md` 的维度，主会话在派发前定位该 skill `SKILL.md`（或仓库内对应规范文档如 `dev-docs/*.md`、本技能 `references/*.md`）的实际绝对路径并写入 `task`，确保跨 Provider / 模型委托的子代理可直接读文件加载。仓库级规范（如 `domain-layer-specification`、`mysql-guidelines`、`liquibase-guidelines`、`clickhouse-guidelines`、`testing-guidelines`）仅在当前仓库或环境中存在时挂载；若当前仓库不存在 `domain-layer-specification`，直接跳过「领域层规范」维度。
-- **异步汇聚（防抢跑与异常兜底）**：同一轮一次性拉起所有命中维度的 `delegate_task` 后，按返回 `next` 指示结束当前轮等待自动唤醒，不轮询 `task_status` 或 `sleep`；被部分完成通知唤醒时，若仍有兄弟委托任务在运行，不做部分汇总、不调 `task_status`，直接结束本轮继续等待，待已派发子代理全部结束后再进入第 3 步；若个别子代理异常中断或失败，单独补派该维度一次，仍失败则在报告元信息显式标明未完成维度（不静默当无问题）。（T3 内若顶层未直接列出 `delegate_task`，须先经 `t3-code` MCP / `tool_search` + `tool_call` 或 `T3_ACP_MCP_NODE` 加载调用，不退回原生子代理；仅脱离 T3 独立运行且无上述入口时才用原生子代理工具。）
+- **规范实路径解析与存在性判断**：对需加载规范 skill 或本技能 `references/*.md` 的维度，主会话在派发前定位实际规范正文文件的绝对路径（若 skill 的 `SKILL.md` 只是指向 `dev-docs/*.md` 的薄壳指针，直接解析并传入该正文文档路径，便于按章节分段读取）并写入 `task`，确保跨 Provider / 模型委托的子代理可直接读文件加载。仓库级规范（如 `domain-layer-specification`、`java-coding-guidelines`、`mysql-guidelines`、`liquibase-guidelines`、`clickhouse-guidelines`、`testing-guidelines`）仅在当前仓库或环境中存在时挂载；若当前仓库不存在 `domain-layer-specification`，直接跳过「领域层规范」维度。
+- **两轮分段追喂（首次审查的重规范维度）**：为缓解超大规范文档导致的注意力稀释与后半段漏审，**首次审查（`1/2`）**对维度表中标注 `【首审两轮】` 的 3 个维度（`领域架构审查员`、`Java 规范审查员`、`测试质量审查员`）采用同子代理两轮分段投喂（**增量复审 `2/2` 默认走单轮**；若对应长规范在当前仓库不存在导致退化，自动走单轮）：
+  - **第 1 轮（隐藏第 2 轮，防抢跑）**：首次 `delegate_task` 仅传入第 1 轮指定的规范路径与章节范围，明确要求子代理**只读取指定章节、不提前读取后续章节**，且**不在 `task` 中提及后续还有第 2 轮**；记录返回的 `taskId` 与 `childThreadId`。
+  - **第 2 轮（完成即刻追喂，复用已读代码上下文）**：被部分完成通知唤醒时，只要某个两轮维度的第 1 轮已完成，立刻调用 `task_status` 读取并暂存第 1 轮结果，随即通过 `t3_thread_send`（若顶层未直接列出，经 `t3-code` MCP `tool_search` + `tool_call` 或 `T3_ACP_MCP_NODE` 调用；传 `threadId: <childThreadId>`、`mode: "auto"`，**不传 `freshContext`** 以复用已读代码与前缀缓存；脱离 T3 时改用原生子代理续聊工具）向该子代理发送第 2 轮指令——仅传入第 2 轮规范路径与章节范围，要求其基于已读代码直接增量审查、只输出第 2 轮新发现（不重复第 1 轮已报条目），记录返回的新 `taskId` 后结束本轮等待。这样第 2 轮可与仍在运行的较慢兄弟维度并行，几乎不增加总墙钟耗时。
+- **异步汇聚（防抢跑与异常兜底）**：同一轮一次性拉起所有命中维度的 `delegate_task` 后，按返回 `next` 指示结束当前轮等待自动唤醒，不轮询 `task_status` 或 `sleep`；被部分完成通知唤醒时，除按上条立刻为已完成第 1 轮的两轮维度接续第 2 轮外，不对仍在运行的兄弟任务调 `task_status` 或做部分汇总，待所有单轮维度与全部两轮维度的第 2 轮均结束后，合并各两轮维度的两轮输出再统一进入第 3 步；若个别子代理异常中断或失败，单轮维度单独补派一次、两轮维度的第 2 轮单独重试 `t3_thread_send` 一次，仍失败则在报告元信息显式标明未完成维度或轮次（不静默当无问题；第 2 轮失败时保留第 1 轮结果）。（T3 内若顶层未直接列出 `delegate_task`，须先经 `t3-code` MCP / `tool_search` + `tool_call` 或 `T3_ACP_MCP_NODE` 加载调用，不退回原生子代理；仅脱离 T3 独立运行且无上述入口时才用原生子代理工具。）
 
 ### 传给每个委托子代理的 `task` 公共契约
 
@@ -49,7 +52,7 @@ disable-model-invocation: true
 
 - **输入**：`## 代码范围`、目标终点 commit（`<基准 commit>`）、本维度专属文件子集（含 `A`/`M`/`D` 状态）、精确取数命令与所需规范文件的绝对路径（查调用链时按需读取少量周边代码）；如有定向关注点或复审上下文（含本维度上轮未闭环的 `硬缺陷` 与本轮免检清单）一并传入。
 
-- **范围边界**：仅报告本次变更引入、放大或直接触及的问题；存量既有问题除非被本次改动恶化，否则不报。
+- **范围边界**：仅报告本次变更引入、放大或直接触及的问题；存量既有问题除非被本次改动恶化，否则不报。**后果放大判定**：若本次改动在既有或未上线前置机制之上新增持久化、跨轮状态写入或对外透传，将原本短暂/局部问题放大为脏数据、并发串扰或错误展示的，视同本次引入，按数据不一致归为 `[高][硬缺陷]`。
 
 - **反膨胀与举证门槛**：
   
@@ -82,10 +85,10 @@ disable-model-invocation: true
 | 需求与 Spec 对齐 | `Spec 对齐审查员`  | 用户提供了 Issue、PRD、设计文档或明确需求描述                                    | 业务相关变更文件 + 需求来源                                                                                                                                                          | 核对漏做/做半截、实现偏离需求语义、以及需求未要求的私自加戏（scope creep）；每条引用需求依据。                                                                                        |
 | 正确性与风险      | `逻辑与风险审查员`    | 总是                                                             | 业务代码、构建/运行配置与脚本（及未归入纯测试/纯 DB 的改动文件）                                                                                                                                      | 审查业务逻辑正确性、真实失败路径、并发时序、事务边界、I/O 与资源浪费（N+1、事务内慢 IO、无界读取）；涉及多模块或构建改动时核对未破坏既有模块依赖方向。按已知规模、本地事务优先与配置覆盖语义评估。                                       |
 | 安全检查        | `安全与隔离审查员`    | 触及接口入口、鉴权、租户/店铺数据读写、外部输入解析或敏感操作                                | 仅相关入口、鉴权与数据访问文件；加载本技能 [references/security-guidelines.md](references/security-guidelines.md)                                                                             | 按 `security-guidelines.md` 审查权限与租户隔离、越权访问、身份/归属伪造、注入攻击、敏感信息泄露及无界输入引发的资源耗尽/读写放大（须溯源数据来源并给出可构造的攻击路径与实质危害）。                                     |
-| 领域层规范       | `领域架构审查员`     | 涉及后端业务代码新增（`A`）或新领域模块结构调整，且当前仓库存在 `domain-layer-specification` | 仅新增或结构调整的后端业务文件；加载 `domain-layer-specification`                                                                                                                          | 仅对新代码或新领域模块按领域规范把关（含 access 层是否混入核心业务决策）；存量老代码不强求重构。                                                                                         |
-| Java 编码规范   | `Java 规范审查员`  | 涉及后端 Java/Kotlin 代码变更                                          | 仅 Java/Kotlin 改动文件；加载 `cc-code-java-standards`                                                                                                                         | 聚焦硬规范与代码噪音：禁用 API（`OrikaUtils`、`new Date` 等）、静默吞异常、内部过度判空/静默兜底、未使用的类/方法/参数与死代码；`var`/`switch`/`record` 等语法建议归 `[低][判断建议]`；不与「正确性与风险」重复审业务逻辑。 |
+| 领域层规范       | `领域架构审查员`     | 涉及后端业务代码新增（`A`）或新领域模块结构调整，且当前仓库存在 `domain-layer-specification` | 仅新增或结构调整的后端业务文件；加载 `domain-layer-specification` 正文（如 `dev-docs/domain-layer-specification.md`）                                                       | **【首审两轮】**仅对新代码或新领域模块把关，存量老代码不强求重构。① **第 1 轮**（仅读 `## 0`–`## 5`：`DOM/AGG/DMS/MOD-01/INB/APP-01~02`）：宏观分层归一 `core/module/<域>`、接入层/组装层零业务零事务、聚合根封装/零 IO/工厂/仓储收口、领域服务只读 Port 与纯内存误判；② **第 2 轮**（追喂 `## 6`：`MOD-02/APP-03~04/TX/LOCK/EVT/API/TEST`）：`api/internal` 隔离与禁泄漏、CQRS 接口分离、写事务原子边界、乐观锁 `@Version`、领域事件与事务消息、`Provider/Store` 契约与参数位置。 |
+| Java 编码规范   | `Java 规范审查员`  | 涉及后端 Java/Kotlin 代码变更                                          | 仅 Java/Kotlin 改动文件；加载 `cc-code-java-standards` + 仓库 `java-coding-guidelines` 正文（存在时，如 `dev-docs/java-coding-guidelines.md`）                            | **【首审两轮】**`cc-code-java-standards` `## 1` 架构原则归「正确性与风险」，本维度不重复审。① **第 1 轮**（仅读 `cc-code-java-standards` `## 2` + 仓库规范 `## 1`–`## 3`）：空安全 `@NullMarked` 级联与缺失/冗余、JPA `@Entity` 可空列、`@JsonValidateNonNullFields` + `@Valid` + `@JsonCreator` 兼容默认值、边界校验与内部守约/Fail-Fast（禁重复判空与静默兜底）、集合与 `Optional`、ID 不透明标识、有界规模直查不预设拆批、包装类型优先；② **第 2 轮**（追喂 `cc-code-java-standards` `## 3`–`## 6` + 仓库规范 `## 4`–`## 5`）：禁用 API（`OrikaUtils`/`Date`/裸类型）、零死代码、静默吞异常与宽泛捕获、Java 17 不可变建模与语法（`var`/`switch`/`record` 建议归 `[低][判断建议]`）、专业命名与 150 字符行宽。 |
 | DB 与迁移脚本    | `DB 与迁移审查员`   | 涉及 `@Entity`、SQL、Liquibase 或 ClickHouse/ByteHouse 变更           | 仅 DB 与 Entity 相关文件；按路径条件加载：`/clickhouse/migration/` 挂 `clickhouse-guidelines` + `liquibase-guidelines`，MySQL 迁移或 `@Entity` 挂 `mysql-guidelines` + `liquibase-guidelines` | 审查表结构、ID 策略、实体映射、变更脚本位置与历史脚本不可变约定。                                                                                                           |
-| 测试用例        | `测试质量审查员`     | 包含测试文件，或涉及核心业务规则/状态流转改动（纯文案/配置/DTO/简单透传不触发）                    | 仅测试文件 + 对应被测核心实现文件；加载 `testing-guidelines` 与 `cc-testing-boundaries`                                                                                                     | 审查测试分层、命名、断言、Mock/Fake 误用与核心业务回归覆盖；遵守不测边界（不对弱校验、纯类型转换、锁/告警工具调用要求补测）。                                                                         |
+| 测试用例        | `测试质量审查员`     | 包含测试文件，或涉及核心业务规则/状态流转改动（纯文案/配置/DTO/简单透传不触发）                    | 仅测试文件 + 对应被测核心实现文件；加载 `cc-testing-boundaries` + 仓库 `testing-guidelines` 正文（存在时，如 `dev-docs/testing-guidelines.md`；含前端测试时补挂前端测试规范） | **【首审两轮；无仓库 `testing-guidelines` 时退化单轮】**① **第 1 轮**（仅读 `cc-testing-boundaries` + `testing-guidelines` `## 0`–`## 3`）：严守不测边界与删除低价值测试（弱校验/纯类型转换/框架原生语义/纯 VO 测）、测试分层得当、核心业务回归覆盖与防假绿、单用例单场景与命名/三段注释/`sut`、只断言相关行为不测实现；② **第 2 轮**（追喂 `testing-guidelines` `## 4`–`## 5` 及前端测试规范（若有））：脚手架位置与零控制流、`makeXxx`/`makePersistedXxx`、Wrapper 扩展、Fake vs Mock 边界与 reset、禁直调 Dao/TxService 造数据或断言、时间/随机冻结与跨测试静态状态隔离。 |
 
 ## 3. 证伪核实、落盘与输出
 
@@ -95,7 +98,7 @@ disable-model-invocation: true
    
    - 对所有 `[高]` 级与全部 `硬缺陷` 结论，默认先对照目标 commit 源码、前端/上游数据来源、同仓同类模块惯例与上下游调用链尝试证伪，核验正常业务路径是否可达、上游或数据真源是否已约束、失败是否造成实质业务/安全危害（安全与边界类对照 [references/security-guidelines.md](references/security-guidelines.md) 剔除仅手工伪造自身请求触发事务原子回滚报错的过度防御项）、规范条款是否适用该段代码；核实成立的标 `✓已核实`。
    
-   - **推翻高危的硬证据要求**：主会话剔除任何 `[高]` 级结论时，必须写出精确到 `file:line` 的上游兜底或路径不可达证据，无确切代码证据不得剔除。仅当待核实的 `[高]` 级结论 `≥ 3` 条或调用链跨多层难以快速定位时，通过 `delegate_task` 合并派发 **1 个** 批量只读核验子代理（`title: "证伪核验员"`，`role: "review"`，`mode: "async"`，`isolation: "shared"`）统一查证。
+   - **剔除或降级硬缺陷的硬证据要求**：主会话剔除任何 `[高]` 级结论，或将任一 `硬缺陷` 剔除 / 降级为 `判断建议` 时，必须写出精确到 `file:line` 的上游兜底或路径不可达代码证据，无确切代码证据不得剔除；**严禁仅凭 `Out of Scope`、“既有/前置协议约束”或“概率低”将已被本次改动放大后果的数据不一致/并发竞态降级为 `判断建议`**（确需触及外部协议边界时保留原严重度并标 `[待拍板]` 显式推给用户）。仅当待核实的 `[高]` 级结论 `≥ 3` 条或调用链跨多层难以快速定位时，通过 `delegate_task` 合并派发 **1 个** 批量只读核验子代理（`title: "证伪核验员"`，`role: "review"`，`mode: "async"`，`isolation: "shared"`）统一查证。
    
    - **复审未派发维度的遗留对账**：增量复审时，若上轮存在未进免检清单、且所属维度因本轮无对应文件改动而未派发子代理的 `硬缺陷`，由主会话直接核对是否已被本次跨文件改动修复；仍未修复的原样保留并标注 `（上轮遗留未修改）`。
    
@@ -110,7 +113,7 @@ disable-model-invocation: true
      1. `## 审查元信息`（模式：首审/复审、`轮次：1/2` 或 `2/2`、`基准 commit：<SHA>`、复审时附 `上轮报告：<路径>`、`## 代码范围`、跳过维度及原因、定向关注点）
      2. `## 最终 Review 结论`（先 `### 硬缺陷（建议修复）`，再 `### 判断建议（交用户决策）`，各自按 `高 → 中 → 低` 排列）
      3. `## 已裁决/排除项`（位置 + 原结论 + 排除或不修理由）
-     4. `## 各维度原始记录`（完整保留各具名委托子代理的原始返回，备查）
+     4. `## 各维度原始记录`（完整保留各具名委托子代理的原始返回，备查；启用两轮分段追喂的维度按 `第 1 轮` / `第 2 轮` 分列保留，便于对比每轮检出效果）
 3. **回复用户与收敛上限**：
    
    - 按 `硬缺陷` → `判断建议` 输出核实后的最终建议，写明排除的误报数量，并附上 `.review/*.md` 文件链接。
