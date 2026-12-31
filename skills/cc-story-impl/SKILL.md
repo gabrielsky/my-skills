@@ -1,6 +1,6 @@
 ---
 name: cc-story-impl
-description: 基于 Story Issue 与已拆解的窄 PR Task DAG，以「1 Task = 1 MR」模式支持逐个/首批并发/全并发三档位实现与动态换挡，强制执行编译测试、生产代码行数实测与独立自审门禁。
+description: 基于 Story Issue 与已拆解的窄 PR Task DAG，以「1 Task = 1 MR」模式支持逐个/首批并发/全并发三档位实现与动态换挡，强制执行构建测试与独立自审门禁。
 disable-model-invocation: true
 ---
 
@@ -40,39 +40,37 @@ disable-model-invocation: true
 
 ---
 
-## 步骤 2：窄 PR 实现与三道确定性门禁
+## 步骤 2：窄 PR 实现与两道确定性门禁
 
-开始本步前，必读 [`references/narrow-pr-execution.md`](references/narrow-pr-execution.md) 获取分支/Stacked MR 策略、生产代码行数实测命令、自审契约与 Review 卡片模板。
+开始本步前，必读 [`references/narrow-pr-execution.md`](references/narrow-pr-execution.md) 获取分支/Stacked MR 策略、公开 MR 描述模板、自审契约与对话 Review 卡片模板。
 
 按用户所选模式派发实现子代理：
 - **模式 1**：派发 1 张选中的 Frontier Task；
 - **模式 2**：并发派发当前 Frontier 的全部 Task；
 - **模式 3**：并发派发当前 Frontier，并在有前置 Task 完成（且满足 Stacked 分支条件）时自动解锁派发下一波次，直至全部剩余 Task 完成。
 
-### 单 Task 交付闭环（每张 Task 必过 3 道门禁才交给人 Review）
+### 单 Task 交付闭环（每张 Task 必过 2 道门禁才交给人 Review）
 
 1. **状态与分支就位**：
    - 按 `docs/agents/issue-tracker.md` 将该 Task 切为 `status:开发中`（移除 `status:待开发`）。
    - 遵循 `cc-git-conventions` 命名分支（`<type>/proj-<task-iid>-<slug>`）与 commit（`<type>: proj/jx/aikf#<task-iid> <祈使句描述>`）。
    - 按 `references/narrow-pr-execution.md` 决定分支基线：无依赖或前置 MR 已合入基线 → 基于最新 `origin/<base>`；前置 MR 尚未合入（模式 3 或未合前置）→ 基于前置分支走 **Stacked MR**，保证每张 MR 的净 diff 严格控制在单 Task 范围内。
 2. **门禁 A · TDD 实现与构建验证**：
-   - 实现子代理在独立 `worktree` 内按 `tdd` 与 `cc-testing-boundaries` 完成开发与测试，运行 `mvnd` 编译及对应测试全绿，提交干净 commit。
-3. **门禁 B · 生产代码行数确定性实测（信任金字塔）**：
-   - 针对 `<base_ref>...HEAD` 运行 `git diff --numstat`（过滤 `src/test/`、`*Test.*`、`*.spec.*`、文档与锁文件），核算出真实生产代码变更行，对照该 Task 预算：
-     - 🟢 **绿灯**：`≤ 软上限`（新功能 ≤ 200 / 模板活 ≤ 750）；
-     - 🟡 **黄灯**：`软上限 ~ 硬上限` → 放行但必须在 Review 卡片写明超软上限原因；
-     - 🔴 **红灯**：`新功能/改进 > 400 行` → **触发拦截**，先尝试收窄/拆为 2 张 MR，或在卡片置顶提示用户决定「拆 MR / 显式豁免」。
-4. **门禁 C · 独立只读自审**：
+   - 实现子代理在独立 `worktree` 内按 `tdd` 与 `cc-testing-boundaries` 完成开发与测试，运行对应模块的构建、lint 与测试命令（如后端 `mvnd`，前端 `tsc`/lint/test/build）全绿，提交干净 commit。
+3. **门禁 B · 独立只读自审**：
    - 派发 1 个独立只读审查子代理（`role: "review"`，`isolation: "shared"`），对照 `spec.md`、`## 技术方案`、仓库编码规范与「新增概念三关门控」（引用 `cc-story-design/references/spec-review-protocol.md` 及 `cc-code-review` 反膨胀举证门槛）审查该 Task commit。
-   - 若存在确定性 `硬缺陷`，由实现子代理修复、复验 `mvnd` 与行数后更新提交（最多 1 轮自动修，防无限循环）；争议性判断留给人类 Review 卡片。
-5. **创建/更新 MR**：
-   - 推送分支并按 `references/narrow-pr-execution.md` 创建草稿或待审 MR（注明关联 Task、`Stacked on !<mr>` 若适用、实测行数与验证结果）；按 `issue-tracker.md` 约定，**合并到 `develop` 之前 Task 保持开启且留在 `status:开发中`**，仅用 `glab issue note` 记录 MR 链接。
+   - 若存在确定性 `硬缺陷`，由实现子代理修复、复验构建与测试后更新提交（最多 1 轮自动修，防无限循环）；争议性判断留给人类 Review 卡片。
+4. **创建/更新公开 MR（极简干净）**：
+   - 推送分支并严格按 `references/narrow-pr-execution.md` 的公开 MR 模板创建或更新 MR：**仅写「关联任务（含 `Stacked on !<mr>` 若适用）+ 改动摘要」**；严禁将代码行数、软硬上限、门禁编号、构建验证明细或独立自审结论写入公开 MR 描述。
+   - 按 `issue-tracker.md` 约定，**合并到 `develop` 之前 Task 保持开启且留在 `status:开发中`**，仅用 `glab issue note` 记录 MR 链接。
+5. **对话体量速览（非门禁，仅用于步骤 3 对话卡片）**：
+   - 用 `references/narrow-pr-execution.md` 中的命令统计 `<base_ref>...HEAD` 生产代码变更量，用于步骤 3 对话卡片展示；**不做 200/750 软上限判定，绝不拦截**，仅当 Task 性质为 `新功能/改进` 且生产代码超过 **400 行**时，在对话卡片里附一行纯提醒。
 
 ---
 
 ## 步骤 3：Review 停顿点与动态换挡
 
-当本批次任务全部完成（模式 1 完成 1 张 / 模式 2 完成当前 Wave / 模式 3 完成全部剩余 Task）后，按 `references/narrow-pr-execution.md` 格式向用户输出精简 **Review 汇报卡片**（每张 MR 5 行：Task + MR 链接、类型与实测生产代码行数 vs 预算、改动意图、`mvnd` 验证结果、自审结论与需重点看的风险点）。
+当本批次任务全部完成（模式 1 完成 1 张 / 模式 2 完成当前 Wave / 模式 3 完成全部剩余 Task）后，按 `references/narrow-pr-execution.md` 格式向用户输出精简 **对话 Review 汇报卡片**（每张 MR 5 行：Task + MR 链接、代码体量及超 400 行纯提醒（如触发）、改动意图、构建测试结果、自审结论与需重点看的风险点）。
 
 ### 动态换挡（停顿点交互）
 
@@ -87,4 +85,4 @@ disable-model-invocation: true
 
 ## 参考文档（按分支加载）
 
-- [`references/narrow-pr-execution.md`](references/narrow-pr-execution.md) —— 步骤 2、3 必读：分支与 Stacked MR 规则、生产代码行数实测脚本命令、独立自审契约与 Review 卡片模板。
+- [`references/narrow-pr-execution.md`](references/narrow-pr-execution.md) —— 步骤 2、3 必读：分支与 Stacked MR 规则、独立自审契约、公开 MR 极简模板、对话体量统计与 Review 卡片模板。

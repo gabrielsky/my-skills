@@ -12,7 +12,7 @@ disable-model-invocation: true
 |---|---|---|---|
 | **1. 需求体检与拆分** | **`/cc-story-grill`** | 产品交付的 `changes/<story>/spec.md` | 独立性/可拆性判断 + 产品视角 5 维 Grill → 修订 `spec.md` 或 PM 反馈清单 |
 | **2. 技术方案与拆 Task** | **`/cc-story-design`** | 已确认的 `spec.md`（或已有技术方案的 Story Issue） | 技术方案 Grill → 写入 Story Issue → 分级三关评审 → 拆窄 PR Task（6/8 张上限 + 100/200/400 & 500/750 行预算） |
-| **3. 分档位窄 PR 实现** | **`/cc-story-impl`** | 已建好子 Task 的 Story Issue | 模式 1 逐个 / 模式 2 首批并发 / 模式 3 全并发（支持动态换挡与断点续跑），1 Task = 1 窄 MR + 行数实测与独立自审门禁 |
+| **3. 分档位窄 PR 实现** | **`/cc-story-impl`** | 已建好子 Task 的 Story Issue | 模式 1 逐个 / 模式 2 首批并发 / 模式 3 全并发（支持动态换挡与断点续跑），1 Task = 1 窄 MR + 构建测试与独立自审门禁 |
 
 ## 路由指引
 
