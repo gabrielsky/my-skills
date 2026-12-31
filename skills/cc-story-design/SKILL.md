@@ -18,12 +18,12 @@ disable-model-invocation: true
 
 ## 步骤 1：加载 Story 上下文与 Issue 定位
 
-1. **定位输入**：从用户输入识别 `spec.md` 路径、Story 目录/短标识（自动检索 `product-docs/changes/` 与 `docs/epics/`）或 Story Issue 链接/编号。未指定时列出候选并反问一次。
+1. **定位输入**：从用户输入识别 `spec.md` 路径、Story 目录/短标识（自动检索 `product-docs/changes/`、`product-docs/epics/*/*/` 与 `docs/epics/`，列候选时排除 `archive/` 归档目录及 `status: shipped` 的已上线 Story）或 Story Issue 链接/编号。未指定时列出候选并反问一次。
 2. **自动解析上下文**：
-   - 读取 `spec.md` 及 YAML frontmatter，自动提取 `proj_issue` / `proj_issue_url`、`intent_ref`、`baseline_prd`、`platforms`、`edition`；**frontmatter 已有 `proj_issue` 时直接锁定，不再反问用户**。
-   - 按需读取 `intent.md`、`baseline_prd`、`CLAUDE.md` / `AGENTS.md`、`GLOSSARY.md`、相关 `docs/adr/`、`docs/agents/issue-tracker.md` 与 `docs/agents/triage-labels.md`。
+   - 读取 `spec.md` 及 YAML frontmatter，自动提取 `proj_issue` / `proj_issue_url`、`intent_ref`、`baseline_prd`、`platforms`、`edition`；**frontmatter 已有 `proj_issue` 时直接锁定，不再反问用户**，并读取该 Story Issue 正文与评论（合并 `/cc-story-grill` 可能写入的 `## 需求口径澄清` 结论）。
+   - 若位于 `product-docs/epics/<epic_id>-<slug>/<NN>-<story>/` 下，一并读取上层 `../epic.md`（获取跨 Story 共享业务约定与前置依赖）；按需读取 `intent.md`、`baseline_prd`、`CLAUDE.md` / `AGENTS.md`、`docs/agents/domain.md` 指向的领域术语表（如 `CONTEXT.md` 或 `GLOSSARY.md`）、相关 `docs/adr/`、`docs/agents/issue-tracker.md` 与 `docs/agents/triage-labels.md`。
    - 若无远端 Story Issue，反问一次确认：提供已有 Issue、先建 Story Issue，或采用本地模式。
-3. **前置依赖提示**：若 `spec.md` 声明了前置 Story/Issue 且尚未完成，简短提醒确认是否继续。
+3. **前置依赖完成度校验**：核验上层 `../epic.md`「Story 总览清单」及 `intent.md` / `spec.md` 声明的前置 Story/Issue 是否已开发完成（`epic.md` 标「已上线」/ `spec.md` 标 `status: shipped`，或 GitLab Issue 已 `closed` / 处于 `status:开发完成` 及之后状态）；存在未开发完成的前置依赖时，列出编号与当前状态并暂停提醒确认是否继续。
 
 **完成标准**：`spec.md`、目标 Story Issue（或本地目标）与项目规范上下文全部就位 → 自动进入步骤 2（或跳入步骤 4）。
 
@@ -41,7 +41,7 @@ disable-model-invocation: true
    - **调用处守卫、内部契约非空**：新内部接口（`AppService` / `DmService` / `Provider` / `Repository`）的参数与集合返回默认非空；上游可空数据在调用边界判断后再调，仅当 `null` 在该接口具备独立且无歧义的业务语义时才标 `@Nullable`。
    - **事实诚实与契约完整**：通用事实模型（历史快照、事件载荷、日志留存）只记当刻真实事实，不塞下游专属诊断布尔，非硬约束不迎合单一消费方提前裁剪；区分「缺失」与「默认值」时不以 `0`/`false`/`""` 伪装缺失；生效态契约保持完整，不在全量语义下静默丢弃残缺数据。
    - **实证驱动（含框架注解）**：兼容分流、版本前缀、新增决策状态/布尔位、面向内部受控数据的防御逻辑，以及方案中显式指定的序列化/ORM 框架注解，必须先查实调用方/写入方与仓库全局配置（确认全局 `ObjectMapper` 或语言原生机制未覆盖）；无代码证据不写入方案。
-5. **同步维护领域文档**：实时校验并更新 `GLOSSARY.md`；仅满足「难逆转 + 缺上下文易困惑 + 真实权衡」三条件时提议新增 `docs/adr/`。
+5. **同步维护领域文档**：实时校验并更新领域术语表（`CONTEXT.md` / `GLOSSARY.md`）；仅满足「难逆转 + 缺上下文易困惑 + 真实权衡」三条件时提议新增 `docs/adr/`。
 
 **完成标准**：技术设计树前沿清空、测试缝达成一致、必要术语/ADR 已同步，且用户确认对技术方案达成共识 → 自动进入步骤 3。
 
