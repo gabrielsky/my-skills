@@ -1,8 +1,7 @@
 ---
 name: cc-code-polish
 description: >-
-  基于 T3 delegate_task 窄镜头并发侦察与正收益终审的代码直接打磨技能（契约瘦身、包装类型、复杂逻辑双方案化简、专业命名与 150 行宽收口），支持在 scouts/
-  下零改主流程扩展新侦察员。
+  基于 T3 delegate_task 窄镜头并发侦察与正收益终审的生产及测试代码直接打磨技能，支持在 scouts/ 下零改主流程扩展新侦察员。
 disable-model-invocation: true
 ---
 
@@ -21,9 +20,9 @@ disable-model-invocation: true
    - **显式指定优先**：用户给出具体文件/类名、commit 数量或区间（如“最近 3 个提交”→ `HEAD~3..HEAD`、“未推送提交”→ `@{upstream}...HEAD` 或 `origin/<主干>...HEAD`、MR 分支 diff），直接锁定，免调 `cc-code-scope`。
    - **复用或交互圈定**：否则若上一条助手消息含 `cc-code-scope` 产出的 `## 代码范围` 则直接复用；若无则读取 [../cc-code-scope/SKILL.md](../cc-code-scope/SKILL.md) 圈定已提交 commit 范围后继续第 2 步。
 3. **提取变更清单（主会话此步不深读业务 diff）**：
-   - 用 `git diff --name-status` 提取 `A`（新增）/ `M`（修改）文件（排除 `D` 删除文件与 `.review/`），生成精确 `git diff` 取数命令（线性区间用 `<起点>~1..<终点>`，含 merge 分支用 `<基线>...<终点>`）。无可打磨文件时直接告知并结束。
+   - 用 `git diff --name-status` 提取 `A`（新增）/ `M`（修改）/ `R*`（重命名/移包，取新路径）文件（排除 `D` 删除文件与 `.review/`）；生成精确 `git diff` 取数命令（线性区间用 `<起点>~1..<终点>`，含 merge 分支用 `<基线>...<终点>`；原地打磨未提交改动时用 `git diff HEAD`，并经 `git ls-files --others --exclude-standard` 将未跟踪新文件作为 `A` 纳入）。无可打磨文件时直接告知并结束。
 
-**完成判据**：工作区满足干净基线（或获原地打磨授权），已拿到 `A`/`M` 目标文件清单与 `git diff` 命令。
+**完成判据**：工作区满足干净基线（或获原地打磨授权），已拿到目标文件清单与 `git diff` 命令。
 
 ---
 
@@ -41,8 +40,8 @@ disable-model-invocation: true
 3. **并发调用 T3 `delegate_task`**：
    - 线程首次委托前调用一次 `orchestrator_capabilities`；解析**本 `SKILL.md`**、命中 **`scouts/<name>.md`** 及仓库/环境中存在的 **`standards`** 文件的实际绝对路径。
    - 同一轮并行派发命中侦察员（`title`: `<title>`，`role`: `"review"`，`mode`: `"async"`，`isolation`: `"shared"`；省略 `clientRequestId` / `runtimeMode`，未指定模型时省略 `target`）。
-   - 每个 `task` 传入：① 指令其完整阅读本文件 **「§3 侦察与终审公共标尺」**、专属卡片 `<scout 绝对路径>` 与挂载规范 `<standards 绝对路径>`；② 终点 commit、裁剪后的 `A`/`M` 文件清单、`git diff` 命令、该卡片的 `proposal_mode` 及用户定向关注点（若有）。
-   - **异步汇聚**：派发后立即结束本轮等待唤醒，禁轮询 `task_status` 或 `sleep`；兄弟任务未全回时继续等待；单个异常失败则补派一次。（若顶层未暴露 `delegate_task`，经 `t3-code` MCP `tool_search` + `tool_call` 或 `T3_ACP_MCP_NODE` 调用；仅非 T3 环境退回原生子代理。）
+   - 每个 `task` 传入：① 指令其完整阅读本文件 **「§3 侦察与终审公共标尺」**、专属卡片 `<scout 绝对路径>` 并按卡片范围读取挂载规范 `<standards 绝对路径>`；② 终点 commit（原地未提交模式为当前工作区）、裁剪后的变更文件清单、`git diff` 命令、该卡片的 `proposal_mode` 及用户定向关注点（若有）。
+   - **异步汇聚**：派发后立即结束本轮等待唤醒，运行期间禁轮询 `task_status` 或 `sleep`；兄弟任务未全回时继续等待，全部完成唤醒后经 `task_status` 读取各侦察员报告；单个异常失败则补派一次。（若顶层未暴露 `delegate_task`，经 `t3-code` MCP `tool_search` + `tool_call` 或 `T3_ACP_MCP_NODE` 调用；仅非 T3 环境退回原生子代理。）
 
 **完成判据**：所有命中的侦察员均已返回只读侦察报告。
 
@@ -102,13 +101,13 @@ disable-model-invocation: true
 1. **执行 `🟢 明确直改`**：
    - **严禁修改 Maven `pom.xml` 或模块依赖关系**。
    - 连有 IntelliJ MCP 时优先用 `ide_refactor_rename` / `ide_refactor_safe_delete`；否则全仓 `grep` 核清引用后精确编辑，并清理本次改动产生的孤儿 import 与未用私有符号。
-2. **`150` 字符行宽双向收口（脚本扫描，不靠肉眼盲数）**：
-   - 对目标范围（`A` 全文件、`M` 本次 `git diff` 触及的方法/行段）运行脚本（如 `python3`）扫描并定点修正：
+2. **`150` 字符行宽双向收口（仅限 `*.java`，脚本扫描不靠肉眼盲数）**：
+   - 仅对触及的 `*.java` 文件目标范围（`A` 全文件、`M` 本次 `git diff` 触及的方法/行段）运行脚本（如 `python3`）扫描并定点修正：
      1. **超长折行（`> 150` 字符）**：在参数逗号、`&&`/`||` 或流式步骤处语义折行（长 URL、不可拆快照字面量除外）。
      2. **碎行收拢**：将按 80/120 列拆碎、合并后 `≤ 150` 字符且一目了然的方法签名、调用、条件与短 `return` 收拢为单行（复杂多步 `Stream`、多属性 Builder、`"""` 文本块保持纵向分行）。
    - 连有 IntelliJ MCP 时同步跑 `ide_optimize_imports`。
 3. **编译与相关单测验绿（绝不带红测试收工）**：
-   - 优先用 `mvnd`（无则 `./mvnw` / `mvn`），多模块带 `-pl <module> -am` 编译并运行关联 `*Test.java` / `*Spec.kt`（Kotest 用 `-Dtest='*XxxSpec'`）。
+   - 后端优先用 `mvnd`（无则 `./mvnw` / `mvn`），多模块带 `-pl <module> -am` 编译并运行关联 `*Test.java` / `*Spec.kt`（Kotest 用 `-Dtest='*XxxSpec'`）；前端测试在对应前端目录运行关联单测（如 `pnpm test <文件>`）。
    - 若某条直改引发非笔误的编译或测试失败，**立即回退该单条改动**并移入 `🟡 待用户拍板` 说明阻碍原因，重新跑绿验证。
 
 **完成判据**：`🟢` 改动与 `150` 行宽收口已落入未提交工作区，编译通过且关联测试全绿（无既有单测须注明已完成编译验证）。
